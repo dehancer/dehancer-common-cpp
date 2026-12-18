@@ -370,7 +370,171 @@
       "name": "ios-release",
       "displayName": "Dehancer userlib build, OS64-COMBINED",
       "inherits": [ "ios", "ios-xcode" ,"release" ]
-    }
+    },
+
+    {
+      "name": "v2-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "warnings": {
+        "unusedCli": false
+      },
+      "environment": {
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig${pathListSep}/opt/dehancer-dependencies-9.0/lib/pkgconfig"
+      },
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}"
+        },
+        "CMAKE_PREFIX_PATH": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0"
+        },
+        "GTest_ROOT": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0"
+        },
+        "BUILD_SHARED_LIBS": {
+          "type": "STRING",
+          "value": "OFF"
+        }
+      }
+    },
+
+    {
+      "name": "v2-mac",
+      "hidden": true,
+      "inherits": ["v2-base"],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": {
+          "type": "STRING",
+          "value": "arm64"
+        },
+        "CMAKE_OSX_DEPLOYMENT_TARGET": {
+          "type": "STRING",
+          "value": "11.0"
+        },
+        "CMAKE_OSX_SYSROOT": {
+          "type": "STRING",
+          "value": "macosx"
+        }
+      }
+    },
+
+    {
+      "name": "v2-linux",
+      "hidden": true,
+      "inherits": ["v2-base"],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+
+    {
+      "name": "v2-win",
+      "hidden": true,
+      "inherits": ["v2-base"],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
+      "environment": {
+        "HOME": "$env{USERPROFILE}",
+        "MSVC_BIN_DIR": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/Llvm/x64/bin",
+        "PATH": "$env{MSVC_BIN_DIR};$penv{PATH}"
+      },
+      "cacheVariables": {
+        "DEHANCER_SINGLETON_EXPORTS": {
+          "type": "BOOL",
+          "value": "ON"
+        },
+        "DEHANCER_CONTROLLED_SINGLETON": {
+          "type": "BOOL",
+          "value": "OFF"
+        },
+        "USE_UNICODE": {
+          "type": "BOOL",
+          "value": "ON"
+        },
+        "CMAKE_SHARED_LINKER_FLAGS": "/MANIFEST:NO",
+        "CMAKE_EXE_LINKER_FLAGS": "/MANIFEST:NO",
+        "CMAKE_C_COMPILER": "$env{MSVC_BIN_DIR}/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "$env{MSVC_BIN_DIR}/clang-cl.exe",
+        "CMAKE_SYSTEM_NAME": "Windows",
+        "CMAKE_SYSTEM_VERSION": "10.0",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static"
+      }
+    },
+
+    {
+      "name": "v2-debug",
+      "hidden": true,
+      "environment": {
+        "BUILD_SUBDIR": "debug"
+      },
+      "cacheVariables": {
+        "DEHANCER_DEBUG": { "type": "STRING", "value": "ON" },
+        "PRINT_DEBUG": { "type": "STRING", "value": "ON" },
+        "BUILD_TESTING": { "type": "STRING", "value": "ON" },
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+
+    {
+      "name": "v2-release",
+      "hidden": true,
+      "environment": {
+        "BUILD_SUBDIR": "release"
+      },
+      "cacheVariables": {
+        "DEHANCER_DEBUG": { "type": "STRING", "value": "OFF" },
+        "PRINT_DEBUG": { "type": "STRING", "value": "OFF" },
+        "BUILD_TESTING": { "type": "STRING", "value": "OFF" },
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+
+    { "name": "mac-arm64-debug", "displayName": "macOS arm64 debug (2.0)", "inherits": ["v2-mac", "v2-debug"] },
+    { "name": "mac-arm64-release", "displayName": "macOS arm64 release (2.0)", "inherits": ["v2-mac", "v2-release"] },
+    { "name": "linux-x64-debug", "displayName": "Linux x64 debug (2.0)", "inherits": ["v2-linux", "v2-debug"] },
+    { "name": "linux-x64-release", "displayName": "Linux x64 release (2.0)", "inherits": ["v2-linux", "v2-release"] },
+    { "name": "linux-arm64-debug", "displayName": "Linux arm64 debug (2.0)", "inherits": ["v2-linux", "v2-debug"] },
+    { "name": "linux-arm64-release", "displayName": "Linux arm64 release (2.0)", "inherits": ["v2-linux", "v2-release"] },
+    { "name": "win-x64-debug", "displayName": "Windows x64 debug (2.0)", "inherits": ["v2-win", "v2-debug"] },
+    { "name": "win-x64-release", "displayName": "Windows x64 release (2.0)", "inherits": ["v2-win", "v2-release"] }
+  ],
+
+  "buildPresets": [
+    { "name": "mac-arm64-debug", "configurePreset": "mac-arm64-debug" },
+    { "name": "mac-arm64-release", "configurePreset": "mac-arm64-release" },
+    { "name": "linux-x64-debug", "configurePreset": "linux-x64-debug" },
+    { "name": "linux-x64-release", "configurePreset": "linux-x64-release" },
+    { "name": "linux-arm64-debug", "configurePreset": "linux-arm64-debug" },
+    { "name": "linux-arm64-release", "configurePreset": "linux-arm64-release" },
+    { "name": "win-x64-debug", "configurePreset": "win-x64-debug" },
+    { "name": "win-x64-release", "configurePreset": "win-x64-release" }
+  ],
+
+  "testPresets": [
+    { "name": "mac-arm64-debug", "configurePreset": "mac-arm64-debug", "output": { "outputOnFailure": true } },
+    { "name": "mac-arm64-release", "configurePreset": "mac-arm64-release", "output": { "outputOnFailure": true } },
+    { "name": "linux-x64-debug", "configurePreset": "linux-x64-debug", "output": { "outputOnFailure": true } },
+    { "name": "linux-x64-release", "configurePreset": "linux-x64-release", "output": { "outputOnFailure": true } },
+    { "name": "linux-arm64-debug", "configurePreset": "linux-arm64-debug", "output": { "outputOnFailure": true } },
+    { "name": "linux-arm64-release", "configurePreset": "linux-arm64-release", "output": { "outputOnFailure": true } },
+    { "name": "win-x64-debug", "configurePreset": "win-x64-debug", "output": { "outputOnFailure": true } },
+    { "name": "win-x64-release", "configurePreset": "win-x64-release", "output": { "outputOnFailure": true } }
   ]
 
 }
