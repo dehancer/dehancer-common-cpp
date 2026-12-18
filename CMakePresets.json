@@ -380,9 +380,6 @@
       "warnings": {
         "unusedCli": false
       },
-      "environment": {
-        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig${pathListSep}/opt/dehancer-dependencies-9.0/lib/pkgconfig"
-      },
       "cacheVariables": {
         "CMAKE_INSTALL_PREFIX": {
           "type": "STRING",
@@ -412,6 +409,9 @@
         "lhs": "${hostSystemName}",
         "rhs": "Darwin"
       },
+      "environment": {
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/lib/pkgconfig"
+      },
       "cacheVariables": {
         "CMAKE_OSX_ARCHITECTURES": {
           "type": "STRING",
@@ -436,6 +436,9 @@
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
+      },
+      "environment": {
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/lib/pkgconfig"
       }
     },
 
@@ -451,6 +454,7 @@
       "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
       "environment": {
         "HOME": "$env{USERPROFILE}",
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig;/opt/dehancer-dependencies-9.0/lib/pkgconfig",
         "MSVC_BIN_DIR": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/Llvm/x64/bin",
         "PATH": "$env{MSVC_BIN_DIR};$penv{PATH}"
       },
