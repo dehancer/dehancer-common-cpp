@@ -1,0 +1,66 @@
+#
+#  Config.cmake.in
+#  dehancer-common-cpp
+#
+#  Created by Denis Svinarchuk on 18.12.2026.
+#
+#  Overview:
+#    CMake 4.0 package configuration template for dehancer-common-cpp. Exports the
+#    dehancer::common_cpp target and resolves its transitive link dependencies:
+#    Threads, optional system SQLite3 and the ed25519cpp / base64cpp archives that are
+#    installed into the same prefix (wrapped as dehancer::ed25519cpp / dehancer::base64cpp).
+#
+#  Cross-Language & Specification References:
+#    - CMakeLists.txt
+#    - dehancer-profile-ci/cmake/DehancerPackage.cmake
+#
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Threads REQUIRED)
+
+# ON when the library was built against a system SQLite3 (otherwise the amalgamation is inside the archive).
+set(_dehancer_common_cpp_system_sqlite3 @DEHANCER_COMMON_CPP_SYSTEM_SQLITE3@)
+if(_dehancer_common_cpp_system_sqlite3)
+  find_dependency(SQLite3 REQUIRED)
+  # The exported link interface names SQLite3::SQLite3; older FindSQLite3 only defines SQLite::SQLite3.
+  if(NOT TARGET SQLite3::SQLite3 AND TARGET SQLite::SQLite3)
+    add_library(SQLite3::SQLite3 ALIAS SQLite::SQLite3)
+  endif()
+endif()
+unset(_dehancer_common_cpp_system_sqlite3)
+
+# ed25519cpp / base64cpp have no CMake package of their own: wrap the archives installed
+# next to dehancer_common_cpp into imported targets. NO_CACHE keeps worktree and develop
+# prefixes from sharing a stale cached path.
+foreach(_dehancer_common_cpp_dep IN ITEMS ed25519cpp base64cpp)
+  if(NOT TARGET dehancer::${_dehancer_common_cpp_dep})
+    find_library(_dehancer_common_cpp_dep_path
+      NAMES ${_dehancer_common_cpp_dep}
+      PATHS "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@"
+      NO_DEFAULT_PATH
+      NO_CACHE
+    )
+    if(NOT _dehancer_common_cpp_dep_path)
+      set(dehancer-common-cpp_FOUND FALSE)
+      set(dehancer-common-cpp_NOT_FOUND_MESSAGE
+        "dehancer-common-cpp: ${_dehancer_common_cpp_dep} archive not found in ${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@")
+      unset(_dehancer_common_cpp_dep_path)
+      unset(_dehancer_common_cpp_dep)
+      return()
+    endif()
+    add_library(dehancer::${_dehancer_common_cpp_dep} STATIC IMPORTED)
+    set_target_properties(dehancer::${_dehancer_common_cpp_dep} PROPERTIES
+      IMPORTED_LOCATION "${_dehancer_common_cpp_dep_path}"
+      INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@"
+    )
+    unset(_dehancer_common_cpp_dep_path)
+  endif()
+endforeach()
+unset(_dehancer_common_cpp_dep)
+
+include("${CMAKE_CURRENT_LIST_DIR}/dehancer-common-cpp-targets.cmake")
+
+check_required_components(dehancer-common-cpp)
