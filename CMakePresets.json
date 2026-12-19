@@ -387,11 +387,11 @@
         },
         "CMAKE_PREFIX_PATH": {
           "type": "STRING",
-          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0"
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}"
         },
         "GTest_ROOT": {
           "type": "STRING",
-          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0"
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}"
         },
         "BUILD_SHARED_LIBS": {
           "type": "STRING",
@@ -410,9 +410,17 @@
         "rhs": "Darwin"
       },
       "environment": {
-        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/lib/pkgconfig"
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/mac-arm64/lib/pkgconfig"
       },
       "cacheVariables": {
+        "CMAKE_PREFIX_PATH": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/mac-arm64"
+        },
+        "GTest_ROOT": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/mac-arm64"
+        },
         "CMAKE_OSX_ARCHITECTURES": {
           "type": "STRING",
           "value": "arm64"
@@ -436,9 +444,44 @@
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
-      },
+      }
+    },
+
+    {
+      "name": "v2-linux-x64",
+      "hidden": true,
+      "inherits": ["v2-linux"],
       "environment": {
-        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/lib/pkgconfig"
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/linux-x64/lib/pkgconfig"
+      },
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/linux-x64"
+        },
+        "GTest_ROOT": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/linux-x64"
+        }
+      }
+    },
+
+    {
+      "name": "v2-linux-arm64",
+      "hidden": true,
+      "inherits": ["v2-linux"],
+      "environment": {
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig:/opt/dehancer-dependencies-9.0/linux-arm64/lib/pkgconfig"
+      },
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/linux-arm64"
+        },
+        "GTest_ROOT": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/linux-arm64"
+        }
       }
     },
 
@@ -454,11 +497,19 @@
       "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
       "environment": {
         "HOME": "$env{USERPROFILE}",
-        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig;/opt/dehancer-dependencies-9.0/lib/pkgconfig",
+        "PKG_CONFIG_PATH": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR}/lib/pkgconfig;/opt/dehancer-dependencies-9.0/win-x64/lib/pkgconfig",
         "MSVC_BIN_DIR": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/Llvm/x64/bin",
         "PATH": "$env{MSVC_BIN_DIR};$penv{PATH}"
       },
       "cacheVariables": {
+        "CMAKE_PREFIX_PATH": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/win-x64"
+        },
+        "GTest_ROOT": {
+          "type": "STRING",
+          "value": "$env{HOME}/Develop/local/${hostSystemName}/$env{BUILD_SUBDIR}/dehancer-2.0$env{DEHANCER_INSTALL_WORKTREE_DIR};/opt/dehancer-dependencies-9.0/win-x64"
+        },
         "DEHANCER_SINGLETON_EXPORTS": {
           "type": "BOOL",
           "value": "ON"
@@ -511,10 +562,10 @@
 
     { "name": "mac-arm64-debug", "displayName": "macOS arm64 debug (2.0)", "inherits": ["v2-mac", "v2-debug"] },
     { "name": "mac-arm64-release", "displayName": "macOS arm64 release (2.0)", "inherits": ["v2-mac", "v2-release"] },
-    { "name": "linux-x64-debug", "displayName": "Linux x64 debug (2.0)", "inherits": ["v2-linux", "v2-debug"] },
-    { "name": "linux-x64-release", "displayName": "Linux x64 release (2.0)", "inherits": ["v2-linux", "v2-release"] },
-    { "name": "linux-arm64-debug", "displayName": "Linux arm64 debug (2.0)", "inherits": ["v2-linux", "v2-debug"] },
-    { "name": "linux-arm64-release", "displayName": "Linux arm64 release (2.0)", "inherits": ["v2-linux", "v2-release"] },
+    { "name": "linux-x64-debug", "displayName": "Linux x64 debug (2.0)", "inherits": ["v2-linux-x64", "v2-debug"] },
+    { "name": "linux-x64-release", "displayName": "Linux x64 release (2.0)", "inherits": ["v2-linux-x64", "v2-release"] },
+    { "name": "linux-arm64-debug", "displayName": "Linux arm64 debug (2.0)", "inherits": ["v2-linux-arm64", "v2-debug"] },
+    { "name": "linux-arm64-release", "displayName": "Linux arm64 release (2.0)", "inherits": ["v2-linux-arm64", "v2-release"] },
     { "name": "win-x64-debug", "displayName": "Windows x64 debug (2.0)", "inherits": ["v2-win", "v2-debug"] },
     { "name": "win-x64-release", "displayName": "Windows x64 release (2.0)", "inherits": ["v2-win", "v2-release"] }
   ],

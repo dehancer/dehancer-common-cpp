@@ -92,8 +92,44 @@ configure_file(include/dehancer/version.h.in ${CMAKE_BINARY_DIR}/generated/versi
 #
 # Packages
 #
+# Locate dehancer-profile-ci/cmake the same way as dehancer-promath-cpp / dehancer-device-types:
+# an explicit DEHANCER_CI_DIR (build-cpp.sh passes it), otherwise the sibling checkout.
+set(DEHANCER_CI_DIR "" CACHE PATH "Path to dehancer-profile-ci repository or its cmake/ directory")
+
+set(_dehancer_ci_cmake_dir "")
+if(DEHANCER_CI_DIR)
+    if(EXISTS "${DEHANCER_CI_DIR}/DehancerPackage.cmake")
+        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}")
+    elseif(EXISTS "${DEHANCER_CI_DIR}/cmake/DehancerPackage.cmake")
+        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}/cmake")
+    endif()
+else()
+    foreach(_candidate
+            "${CMAKE_CURRENT_SOURCE_DIR}/../dehancer-profile-ci/cmake"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../dehancer-profile-ci/cmake"
+    )
+        if(EXISTS "${_candidate}/DehancerPackage.cmake")
+            set(_dehancer_ci_cmake_dir "${_candidate}")
+            break()
+        endif()
+    endforeach()
+endif()
+
+if(NOT _dehancer_ci_cmake_dir)
+    message(FATAL_ERROR "DehancerPackage.cmake not found; set -DDEHANCER_CI_DIR=<path to dehancer-profile-ci>")
+endif()
+
+include("${_dehancer_ci_cmake_dir}/DehancerDependencies.cmake")
+dehancer_resolve_dependency_path()
+
+if(EXISTS "${DEHANCER_DEPENDENCY_PATH}")
+    list(APPEND CMAKE_PREFIX_PATH "${DEHANCER_DEPENDENCY_PATH}")
+endif()
+set(CMAKE_FIND_USE_PACKAGE_REGISTRY FALSE)
+
 find_package (PkgConfig QUIET)
 find_package (Threads REQUIRED)
+find_package (nlohmann_json REQUIRED CONFIG)
 find_package (SQLite3)
 
 if(NOT PKG_CONFIG_FOUND)
@@ -242,6 +278,7 @@ include_directories(
 )
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_link_libraries(${PROJECT_LIB} PUBLIC nlohmann_json::nlohmann_json)
 
 if(BUILD_TESTING)
     include(CTest)
@@ -266,6 +303,18 @@ set(exec_prefix "\${prefix}")
 set(libdir "\${exec_prefix}/${CMAKE_INSTALL_LIBDIR}")
 set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
 
+get_target_property(_nlohmann_inc nlohmann_json::nlohmann_json INTERFACE_INCLUDE_DIRECTORIES)
+set(nlohmann_cflags "")
+if(_nlohmann_inc)
+    list(REMOVE_DUPLICATES _nlohmann_inc)
+    foreach(_dir IN LISTS _nlohmann_inc)
+        string(REGEX REPLACE "^\\$<INSTALL_INTERFACE:(.+)>$" "\\1" _clean_dir "${_dir}")
+        if(NOT _clean_dir MATCHES "^\\$<")
+            set(nlohmann_cflags "${nlohmann_cflags} -I${_clean_dir}")
+        endif()
+    endforeach()
+endif()
+
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/dehancer-common-cpp.pc.in ${CMAKE_CURRENT_BINARY_DIR}/dehancer-common-cpp.pc @ONLY)
 
 # The .pc file stays: dehancer-user-cpp resolves this library through pkg_check_modules.
@@ -277,38 +326,12 @@ install(FILES
 #
 # CMake 4.0 Config package: dehancer-common-cpp -> dehancer::common_cpp
 #
-# Locate dehancer-profile-ci/cmake the same way as dehancer-promath-cpp / dehancer-device-types:
-# an explicit DEHANCER_CI_DIR (build-cpp.sh passes it), otherwise the sibling checkout.
-set(DEHANCER_CI_DIR "" CACHE PATH "Path to dehancer-profile-ci repository or its cmake/ directory")
-
-set(_dehancer_ci_cmake_dir "")
-if(DEHANCER_CI_DIR)
-    if(EXISTS "${DEHANCER_CI_DIR}/DehancerPackage.cmake")
-        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}")
-    elseif(EXISTS "${DEHANCER_CI_DIR}/cmake/DehancerPackage.cmake")
-        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}/cmake")
-    endif()
-else()
-    foreach(_candidate
-            "${CMAKE_CURRENT_SOURCE_DIR}/../dehancer-profile-ci/cmake"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../dehancer-profile-ci/cmake"
-    )
-        if(EXISTS "${_candidate}/DehancerPackage.cmake")
-            set(_dehancer_ci_cmake_dir "${_candidate}")
-            break()
-        endif()
-    endforeach()
-endif()
-
-if(NOT _dehancer_ci_cmake_dir)
-    message(FATAL_ERROR "DehancerPackage.cmake not found; set -DDEHANCER_CI_DIR=<path to dehancer-profile-ci>")
-endif()
-
 include("${_dehancer_ci_cmake_dir}/DehancerPackage.cmake")
 
 # Usage requirements of the library target (defined in lib/CMakeLists.txt). Only INTERFACE
 # properties are added, so the compilation of dehancer_common_cpp itself is unchanged.
-# Installed headers live in <prefix>/include (dehancer/, nlohmann/, cereal/, rpp/, sqlite/ ...);
+# Installed headers live in <prefix>/include (dehancer/, cereal/, rpp/, sqlite/ ...);
+# nlohmann/json.h is a forwarding shim to upstream nlohmann_json::nlohmann_json (<nlohmann/json.hpp>).
 # dehancer_export_package adds that install include dir via INCLUDES DESTINATION.
 target_include_directories(${PROJECT_LIB}
         INTERFACE

@@ -11,7 +11,7 @@
 #include <typeindex>
 
 #include "Expected.h"
-#include "nlohmann/json.h"
+#include <nlohmann/json.hpp>
 
 #define PUBLIC_ENUM(OriginalType) std::underlying_type_t<OriginalType>
 #define EXTEND_ENUM(OriginalType, LAST) static_cast<std::underlying_type_t<OriginalType>>(OriginalType::LAST)
