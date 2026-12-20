@@ -46,6 +46,7 @@ foreach(_dehancer_common_cpp_dep IN ITEMS ed25519cpp base64cpp)
       NAMES ${_dehancer_common_cpp_dep}
       PATHS "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@"
       NO_DEFAULT_PATH
+      NO_CMAKE_FIND_ROOT_PATH
       NO_CACHE
     )
     if(NOT _dehancer_common_cpp_dep_path)
