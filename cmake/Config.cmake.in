@@ -21,6 +21,10 @@ include(CMakeFindDependencyMacro)
 
 find_dependency(Threads REQUIRED)
 find_dependency(nlohmann_json REQUIRED CONFIG)
+# Linux: libstdc++ `std::execution::par` needs TBB at link time (exported as TBB::tbb).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_dependency(TBB REQUIRED)
+endif()
 
 # ON when the library was built against a system SQLite3 (otherwise the amalgamation is inside the archive).
 set(_dehancer_common_cpp_system_sqlite3 @DEHANCER_COMMON_CPP_SYSTEM_SQLITE3@)

@@ -131,6 +131,12 @@ find_package (PkgConfig QUIET)
 find_package (Threads REQUIRED)
 find_package (nlohmann_json REQUIRED CONFIG)
 find_package (SQLite3)
+# Linux (libstdc++): `std::execution::par` used by every Dehancer lib selects the pstl TBB backend
+# when <tbb/tbb.h> is present and needs TBB at link time (Apple uses pstld, Windows the MSVC STL).
+# common-cpp is the root that all libs link, so TBB::tbb goes on its interface.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package (TBB REQUIRED)
+endif()
 
 if(NOT PKG_CONFIG_FOUND)
     message(FATAL_ERROR "pkg-config not found!" )
@@ -365,6 +371,9 @@ target_link_libraries(${PROJECT_LIB}
         $<INSTALL_INTERFACE:dehancer::base64cpp>
         Threads::Threads
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(${PROJECT_LIB} INTERFACE TBB::tbb)
+endif()
 
 # Namespaced alias for in-tree consumers (same spelling as the installed target).
 add_library(dehancer::common_cpp ALIAS ${PROJECT_LIB})
