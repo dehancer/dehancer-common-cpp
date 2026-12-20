@@ -9,6 +9,8 @@
 #    dehancer::common_cpp target and resolves its transitive link dependencies:
 #    Threads, nlohmann_json, optional system SQLite3 and the ed25519cpp / base64cpp archives that are
 #    installed into the same prefix (wrapped as dehancer::ed25519cpp / dehancer::base64cpp).
+#    The config records the build-time dependency directories (nlohmann_json, TBB on Linux) as
+#    default hints, so consumers need no third-party prefix; a consumer-set <Pkg>_DIR wins.
 #
 #  Cross-Language & Specification References:
 #    - CMakeLists.txt
@@ -20,9 +22,16 @@
 include(CMakeFindDependencyMacro)
 
 find_dependency(Threads REQUIRED)
+# Build-time package directory of nlohmann_json (empty/missing is ignored; consumer override wins).
+if(NOT nlohmann_json_DIR AND NOT "@nlohmann_json_DIR@" STREQUAL "" AND EXISTS "@nlohmann_json_DIR@")
+  set(nlohmann_json_DIR "@nlohmann_json_DIR@")
+endif()
 find_dependency(nlohmann_json REQUIRED CONFIG)
 # Linux: libstdc++ `std::execution::par` needs TBB at link time (exported as TBB::tbb).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  if(NOT TBB_DIR AND NOT "@TBB_DIR@" STREQUAL "" AND EXISTS "@TBB_DIR@")
+    set(TBB_DIR "@TBB_DIR@")
+  endif()
   find_dependency(TBB REQUIRED)
 endif()
 
