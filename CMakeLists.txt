@@ -59,11 +59,13 @@ if (WIN32)
         add_definitions(/D_UNICODE /DUNICODE)
     endif ()
 
-    add_definitions(/MT /DWIN32=1 /D_ITERATOR_DEBUG_LEVEL=0)
+    add_definitions(/DWIN32=1 /D_ITERATOR_DEBUG_LEVEL=0)
 
-    string(TOLOWER  ${CMAKE_BUILD_TYPE} BUILD_TYPE)
-    if (${BUILD_TYPE} STREQUAL "debug")
-        add_definitions(/MTd)
+    # CRT: /MD in every configuration (the R3D static library carries /FAILIFMISMATCH on /MD and
+    # iterator debug level 0). Selected through CMAKE_MSVC_RUNTIME_LIBRARY (toolchain-win-x64.cmake
+    # sets it; native presets get the same default here), never via raw /MT|/MD flags.
+    if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
     endif()
 else()
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -rdynamic")
@@ -184,10 +186,15 @@ else()
             GIT_SHALLOW TRUE
             SOURCE_DIR "${CMAKE_BINARY_DIR}/sqlite3-src"
             BINARY_DIR "${CMAKE_BINARY_DIR}/sqlite3-build"
+            # Source only: sqlite3.c is compiled into the common-cpp archive (lib/CMakeLists.txt,
+            # `sqlite3_src`). The amalgamation's own CMakeLists.txt is not added: it forces
+            # `set(CMAKE_C_COMPILER clang)` after project(), which replaced clang-cl in the win-x64
+            # cross build, and its SQLite3 target was never linked. A SOURCE_SUBDIR without a
+            # CMakeLists.txt makes FetchContent_MakeAvailable populate without add_subdirectory().
+            SOURCE_SUBDIR "dehancer-source-only"
     )
 
     FetchContent_MakeAvailable(sqlite3)
-    set_target_properties(SQLite3 PROPERTIES DEBUG_POSTFIX "" )
 #    FetchContent_GetProperties(sqlite3)
 
 #    if(NOT sqlite3_POPULATED)
@@ -202,7 +209,6 @@ else()
 
     set(SQLite3_INCLUDE_DIR ${sqlite3_SOURCE_DIR} CACHE INTERNAL "SQLite3_INCLUDE_DIR")
     set(SQLite3_LIB_DIR ${sqlite3_BINARY_DIR} CACHE INTERNAL "SQLite3_LIB_DIR")
-    set(COMMON_DEPENDENCIES ${COMMON_DEPENDENCIES};SQLite3)
 
 endif ()
 
