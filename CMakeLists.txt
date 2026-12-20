@@ -59,11 +59,13 @@ if (WIN32)
         add_definitions(/D_UNICODE /DUNICODE)
     endif ()
 
-    add_definitions(/MT /DWIN32=1 /D_ITERATOR_DEBUG_LEVEL=0)
+    add_definitions(/DWIN32=1 /D_ITERATOR_DEBUG_LEVEL=0)
 
-    string(TOLOWER  ${CMAKE_BUILD_TYPE} BUILD_TYPE)
-    if (${BUILD_TYPE} STREQUAL "debug")
-        add_definitions(/MTd)
+    # CRT: /MD in every configuration (the R3D static library carries /FAILIFMISMATCH on /MD and
+    # iterator debug level 0). Selected through CMAKE_MSVC_RUNTIME_LIBRARY (toolchain-win-x64.cmake
+    # sets it; native presets get the same default here), never via raw /MT|/MD flags.
+    if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
     endif()
 else()
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -rdynamic")
@@ -92,9 +94,51 @@ configure_file(include/dehancer/version.h.in ${CMAKE_BINARY_DIR}/generated/versi
 #
 # Packages
 #
+# Locate dehancer-profile-ci/cmake the same way as dehancer-promath-cpp / dehancer-device-types:
+# an explicit DEHANCER_CI_DIR (build-cpp.sh passes it), otherwise the sibling checkout.
+set(DEHANCER_CI_DIR "" CACHE PATH "Path to dehancer-profile-ci repository or its cmake/ directory")
+
+set(_dehancer_ci_cmake_dir "")
+if(DEHANCER_CI_DIR)
+    if(EXISTS "${DEHANCER_CI_DIR}/DehancerPackage.cmake")
+        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}")
+    elseif(EXISTS "${DEHANCER_CI_DIR}/cmake/DehancerPackage.cmake")
+        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}/cmake")
+    endif()
+else()
+    foreach(_candidate
+            "${CMAKE_CURRENT_SOURCE_DIR}/../dehancer-profile-ci/cmake"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../dehancer-profile-ci/cmake"
+    )
+        if(EXISTS "${_candidate}/DehancerPackage.cmake")
+            set(_dehancer_ci_cmake_dir "${_candidate}")
+            break()
+        endif()
+    endforeach()
+endif()
+
+if(NOT _dehancer_ci_cmake_dir)
+    message(FATAL_ERROR "DehancerPackage.cmake not found; set -DDEHANCER_CI_DIR=<path to dehancer-profile-ci>")
+endif()
+
+include("${_dehancer_ci_cmake_dir}/DehancerDependencies.cmake")
+dehancer_resolve_dependency_path()
+
+if(EXISTS "${DEHANCER_DEPENDENCY_PATH}")
+    list(APPEND CMAKE_PREFIX_PATH "${DEHANCER_DEPENDENCY_PATH}")
+endif()
+set(CMAKE_FIND_USE_PACKAGE_REGISTRY FALSE)
+
 find_package (PkgConfig QUIET)
 find_package (Threads REQUIRED)
+find_package (nlohmann_json REQUIRED CONFIG)
 find_package (SQLite3)
+# Linux (libstdc++): `std::execution::par` used by every Dehancer lib selects the pstl TBB backend
+# when <tbb/tbb.h> is present and needs TBB at link time (Apple uses pstld, Windows the MSVC STL).
+# common-cpp is the root that all libs link, so TBB::tbb goes on its interface.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package (TBB REQUIRED)
+endif()
 
 if(NOT PKG_CONFIG_FOUND)
     message(FATAL_ERROR "pkg-config not found!" )
@@ -142,10 +186,15 @@ else()
             GIT_SHALLOW TRUE
             SOURCE_DIR "${CMAKE_BINARY_DIR}/sqlite3-src"
             BINARY_DIR "${CMAKE_BINARY_DIR}/sqlite3-build"
+            # Source only: sqlite3.c is compiled into the common-cpp archive (lib/CMakeLists.txt,
+            # `sqlite3_src`). The amalgamation's own CMakeLists.txt is not added: it forces
+            # `set(CMAKE_C_COMPILER clang)` after project(), which replaced clang-cl in the win-x64
+            # cross build, and its SQLite3 target was never linked. A SOURCE_SUBDIR without a
+            # CMakeLists.txt makes FetchContent_MakeAvailable populate without add_subdirectory().
+            SOURCE_SUBDIR "dehancer-source-only"
     )
 
     FetchContent_MakeAvailable(sqlite3)
-    set_target_properties(SQLite3 PROPERTIES DEBUG_POSTFIX "" )
 #    FetchContent_GetProperties(sqlite3)
 
 #    if(NOT sqlite3_POPULATED)
@@ -160,7 +209,6 @@ else()
 
     set(SQLite3_INCLUDE_DIR ${sqlite3_SOURCE_DIR} CACHE INTERNAL "SQLite3_INCLUDE_DIR")
     set(SQLite3_LIB_DIR ${sqlite3_BINARY_DIR} CACHE INTERNAL "SQLite3_LIB_DIR")
-    set(COMMON_DEPENDENCIES ${COMMON_DEPENDENCIES};SQLite3)
 
 endif ()
 
@@ -203,6 +251,20 @@ if (BUILD_TESTING)
 
 endif ()
 
+# Windows: the fetched ed25519cpp / base64cpp put raw /MT (/MTd) into their legacy define flags, which no
+# target property can override; the PATCH_COMMAND removes them from the fetched copy, so the CRT is /MD from
+# CMAKE_MSVC_RUNTIME_LIBRARY (cmake/strip-static-crt.cmake). mac/linux: no patch, sources as fetched.
+set(_dehancer_ed25519cpp_patch)
+set(_dehancer_base64cpp_patch)
+if(WIN32)
+    set(_dehancer_ed25519cpp_patch PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DDEHANCER_PATCH_FILE=${CMAKE_BINARY_DIR}/ed25519cpp-src/CMakeLists.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/strip-static-crt.cmake")
+    set(_dehancer_base64cpp_patch PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DDEHANCER_PATCH_FILE=${CMAKE_BINARY_DIR}/base64cpp-src/CMakeLists.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/strip-static-crt.cmake")
+endif()
+
 FetchContent_Declare(
         ed25519cpp
         GIT_REPOSITORY git@github.com:dehancer/ed25519cpp.git
@@ -211,6 +273,7 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
         SOURCE_DIR ${CMAKE_BINARY_DIR}/ed25519cpp-src
         BINARY_DIR ${CMAKE_BINARY_DIR}/ed25519cpp-build
+        ${_dehancer_ed25519cpp_patch}
 )
 
 FetchContent_Declare(
@@ -221,6 +284,7 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
         SOURCE_DIR ${CMAKE_BINARY_DIR}/base64cpp-src
         BINARY_DIR ${CMAKE_BINARY_DIR}/base64cpp-build
+        ${_dehancer_base64cpp_patch}
 )
 
 FetchContent_MakeAvailable(ed25519cpp base64cpp)
@@ -242,6 +306,7 @@ include_directories(
 )
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_link_libraries(${PROJECT_LIB} PUBLIC nlohmann_json::nlohmann_json)
 
 if(BUILD_TESTING)
     include(CTest)
@@ -266,6 +331,18 @@ set(exec_prefix "\${prefix}")
 set(libdir "\${exec_prefix}/${CMAKE_INSTALL_LIBDIR}")
 set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
 
+get_target_property(_nlohmann_inc nlohmann_json::nlohmann_json INTERFACE_INCLUDE_DIRECTORIES)
+set(nlohmann_cflags "")
+if(_nlohmann_inc)
+    list(REMOVE_DUPLICATES _nlohmann_inc)
+    foreach(_dir IN LISTS _nlohmann_inc)
+        string(REGEX REPLACE "^\\$<INSTALL_INTERFACE:(.+)>$" "\\1" _clean_dir "${_dir}")
+        if(NOT _clean_dir MATCHES "^\\$<")
+            set(nlohmann_cflags "${nlohmann_cflags} -I${_clean_dir}")
+        endif()
+    endforeach()
+endif()
+
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/dehancer-common-cpp.pc.in ${CMAKE_CURRENT_BINARY_DIR}/dehancer-common-cpp.pc @ONLY)
 
 # The .pc file stays: dehancer-user-cpp resolves this library through pkg_check_modules.
@@ -277,38 +354,12 @@ install(FILES
 #
 # CMake 4.0 Config package: dehancer-common-cpp -> dehancer::common_cpp
 #
-# Locate dehancer-profile-ci/cmake the same way as dehancer-promath-cpp / dehancer-device-types:
-# an explicit DEHANCER_CI_DIR (build-cpp.sh passes it), otherwise the sibling checkout.
-set(DEHANCER_CI_DIR "" CACHE PATH "Path to dehancer-profile-ci repository or its cmake/ directory")
-
-set(_dehancer_ci_cmake_dir "")
-if(DEHANCER_CI_DIR)
-    if(EXISTS "${DEHANCER_CI_DIR}/DehancerPackage.cmake")
-        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}")
-    elseif(EXISTS "${DEHANCER_CI_DIR}/cmake/DehancerPackage.cmake")
-        set(_dehancer_ci_cmake_dir "${DEHANCER_CI_DIR}/cmake")
-    endif()
-else()
-    foreach(_candidate
-            "${CMAKE_CURRENT_SOURCE_DIR}/../dehancer-profile-ci/cmake"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../dehancer-profile-ci/cmake"
-    )
-        if(EXISTS "${_candidate}/DehancerPackage.cmake")
-            set(_dehancer_ci_cmake_dir "${_candidate}")
-            break()
-        endif()
-    endforeach()
-endif()
-
-if(NOT _dehancer_ci_cmake_dir)
-    message(FATAL_ERROR "DehancerPackage.cmake not found; set -DDEHANCER_CI_DIR=<path to dehancer-profile-ci>")
-endif()
-
 include("${_dehancer_ci_cmake_dir}/DehancerPackage.cmake")
 
 # Usage requirements of the library target (defined in lib/CMakeLists.txt). Only INTERFACE
 # properties are added, so the compilation of dehancer_common_cpp itself is unchanged.
-# Installed headers live in <prefix>/include (dehancer/, nlohmann/, cereal/, rpp/, sqlite/ ...);
+# Installed headers live in <prefix>/include (dehancer/, cereal/, rpp/, sqlite/ ...);
+# nlohmann/json.h is a forwarding shim to upstream nlohmann_json::nlohmann_json (<nlohmann/json.hpp>).
 # dehancer_export_package adds that install include dir via INCLUDES DESTINATION.
 target_include_directories(${PROJECT_LIB}
         INTERFACE
@@ -342,6 +393,9 @@ target_link_libraries(${PROJECT_LIB}
         $<INSTALL_INTERFACE:dehancer::base64cpp>
         Threads::Threads
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(${PROJECT_LIB} INTERFACE TBB::tbb)
+endif()
 
 # Namespaced alias for in-tree consumers (same spelling as the installed target).
 add_library(dehancer::common_cpp ALIAS ${PROJECT_LIB})

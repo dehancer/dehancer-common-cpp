@@ -108,41 +108,15 @@ install(FILES   ${PUBLIC_OBFY_INCLUDE_FILES} DESTINATION ${CMAKE_INSTALL_INCLUDE
 #install(FILES   ${PUBLIC_PROMISE_DETAIL_INCLUDE_FILES} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/promisecpp/promise)
 install(FILES   ${PUBLIC_PROMISE_TASK_INCLUDE_FILES} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/promisecpp/simple_task)
 
-install(DIRECTORY
-        ${EXTERNAL_INSTALL_LOCATION}/include
-        DESTINATION ${CMAKE_INSTALL_PREFIX}
-        FILES_MATCHING
-        PATTERN *.h
-        PATTERN *.hpp
-        PATTERN gtest* EXCLUDE
-        PATTERN gmock* EXCLUDE
-        )
-
-install(DIRECTORY
-        ${EXTERNAL_INSTALL_LOCATION}/include
-        DESTINATION ${CMAKE_INSTALL_PREFIX}
-        FILES_MATCHING
-        PATTERN *.h
-        PATTERN *.hpp
-        PATTERN gtest* EXCLUDE
-        PATTERN gmock* EXCLUDE
-)
-
+# The former `${EXTERNAL_INSTALL_LOCATION}/include` and `/lib` install rules are removed: the variable was never defined
+# (the rules resolved to the host `/include` and `/lib`, absent on macOS and a symlink on Ubuntu, so the install failed), and
+# the sqlite3 amalgamation they targeted is compiled into the archive (lib sources include sqlite3.c), nothing to install.
 install(DIRECTORY
         ${EXTERNAL_LOCATION}/sqlite
         DESTINATION ${CMAKE_INSTALL_PREFIX}/include
         FILES_MATCHING
         PATTERN *.h
         PATTERN *.hpp
-        )
-
-install(DIRECTORY
-        ${EXTERNAL_INSTALL_LOCATION}/lib
-        DESTINATION ${CMAKE_INSTALL_PREFIX}
-        FILES_MATCHING
-        PATTERN *sqlite3-build/*sqlite3*.*
-        PATTERN *gtest* EXCLUDE
-        PATTERN *gmock* EXCLUDE
         )
 
 install(DIRECTORY

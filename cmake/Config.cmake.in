@@ -7,7 +7,7 @@
 #  Overview:
 #    CMake 4.0 package configuration template for dehancer-common-cpp. Exports the
 #    dehancer::common_cpp target and resolves its transitive link dependencies:
-#    Threads, optional system SQLite3 and the ed25519cpp / base64cpp archives that are
+#    Threads, nlohmann_json, optional system SQLite3 and the ed25519cpp / base64cpp archives that are
 #    installed into the same prefix (wrapped as dehancer::ed25519cpp / dehancer::base64cpp).
 #
 #  Cross-Language & Specification References:
@@ -20,6 +20,11 @@
 include(CMakeFindDependencyMacro)
 
 find_dependency(Threads REQUIRED)
+find_dependency(nlohmann_json REQUIRED CONFIG)
+# Linux: libstdc++ `std::execution::par` needs TBB at link time (exported as TBB::tbb).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_dependency(TBB REQUIRED)
+endif()
 
 # ON when the library was built against a system SQLite3 (otherwise the amalgamation is inside the archive).
 set(_dehancer_common_cpp_system_sqlite3 @DEHANCER_COMMON_CPP_SYSTEM_SQLITE3@)
@@ -41,6 +46,7 @@ foreach(_dehancer_common_cpp_dep IN ITEMS ed25519cpp base64cpp)
       NAMES ${_dehancer_common_cpp_dep}
       PATHS "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@"
       NO_DEFAULT_PATH
+      NO_CMAKE_FIND_ROOT_PATH
       NO_CACHE
     )
     if(NOT _dehancer_common_cpp_dep_path)
