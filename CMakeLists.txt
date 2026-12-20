@@ -127,6 +127,7 @@ if(EXISTS "${DEHANCER_DEPENDENCY_PATH}")
 endif()
 set(CMAKE_FIND_USE_PACKAGE_REGISTRY FALSE)
 
+find_package (PkgConfig QUIET)
 find_package (Threads REQUIRED)
 find_package (nlohmann_json REQUIRED CONFIG)
 find_package (SQLite3)
@@ -137,6 +138,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package (TBB REQUIRED)
 endif()
 
+if(NOT PKG_CONFIG_FOUND)
+    message(FATAL_ERROR "pkg-config not found!" )
+    message(FATAL_ERROR "sudo apt-get install pkg-config, or brew install pkg-config")
+endif()
 
 #
 # CCache settings
