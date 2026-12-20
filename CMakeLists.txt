@@ -273,6 +273,26 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(ed25519cpp base64cpp)
 
+# Windows: ed25519cpp / base64cpp do `add_definitions(/MT ...)` (`/MTd` in debug) in their own
+# CMakeLists, which lands in the directory COMPILE_OPTIONS of their targets and builds them with the
+# static CRT (lld-link /failifmismatch RuntimeLibrary MT_StaticRelease vs MD_DynamicRelease).
+# The external repos are not touched: strip the raw CRT flags from the targets and select /MD via
+# MSVC_RUNTIME_LIBRARY like the rest of the chain. mac/linux: no change.
+if(WIN32)
+    foreach(_dehancer_crt_target IN ITEMS ed25519cpp base64cpp)
+        if(TARGET ${_dehancer_crt_target})
+            get_target_property(_dehancer_crt_opts ${_dehancer_crt_target} COMPILE_OPTIONS)
+            if(_dehancer_crt_opts)
+                list(REMOVE_ITEM _dehancer_crt_opts /MT /MTd -MT -MTd)
+                set_property(TARGET ${_dehancer_crt_target} PROPERTY COMPILE_OPTIONS "${_dehancer_crt_opts}")
+            endif()
+            set_property(TARGET ${_dehancer_crt_target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+        endif()
+    endforeach()
+    unset(_dehancer_crt_opts)
+    unset(_dehancer_crt_target)
+endif()
+
 include_directories(
         ${base64cpp_SOURCE_DIR}/include
         ${ed25519cpp_SOURCE_DIR}/include
