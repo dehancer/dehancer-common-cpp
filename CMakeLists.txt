@@ -251,6 +251,20 @@ if (BUILD_TESTING)
 
 endif ()
 
+# Windows: the fetched ed25519cpp / base64cpp put raw /MT (/MTd) into their legacy define flags, which no
+# target property can override; the PATCH_COMMAND removes them from the fetched copy, so the CRT is /MD from
+# CMAKE_MSVC_RUNTIME_LIBRARY (cmake/strip-static-crt.cmake). mac/linux: no patch, sources as fetched.
+set(_dehancer_ed25519cpp_patch)
+set(_dehancer_base64cpp_patch)
+if(WIN32)
+    set(_dehancer_ed25519cpp_patch PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DDEHANCER_PATCH_FILE=${CMAKE_BINARY_DIR}/ed25519cpp-src/CMakeLists.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/strip-static-crt.cmake")
+    set(_dehancer_base64cpp_patch PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DDEHANCER_PATCH_FILE=${CMAKE_BINARY_DIR}/base64cpp-src/CMakeLists.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/strip-static-crt.cmake")
+endif()
+
 FetchContent_Declare(
         ed25519cpp
         GIT_REPOSITORY git@github.com:dehancer/ed25519cpp.git
@@ -259,6 +273,7 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
         SOURCE_DIR ${CMAKE_BINARY_DIR}/ed25519cpp-src
         BINARY_DIR ${CMAKE_BINARY_DIR}/ed25519cpp-build
+        ${_dehancer_ed25519cpp_patch}
 )
 
 FetchContent_Declare(
@@ -269,29 +284,10 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE
         SOURCE_DIR ${CMAKE_BINARY_DIR}/base64cpp-src
         BINARY_DIR ${CMAKE_BINARY_DIR}/base64cpp-build
+        ${_dehancer_base64cpp_patch}
 )
 
 FetchContent_MakeAvailable(ed25519cpp base64cpp)
-
-# Windows: ed25519cpp / base64cpp do `add_definitions(/MT ...)` (`/MTd` in debug) in their own
-# CMakeLists, which lands in the directory COMPILE_OPTIONS of their targets and builds them with the
-# static CRT (lld-link /failifmismatch RuntimeLibrary MT_StaticRelease vs MD_DynamicRelease).
-# The external repos are not touched: strip the raw CRT flags from the targets and select /MD via
-# MSVC_RUNTIME_LIBRARY like the rest of the chain. mac/linux: no change.
-if(WIN32)
-    foreach(_dehancer_crt_target IN ITEMS ed25519cpp base64cpp)
-        if(TARGET ${_dehancer_crt_target})
-            get_target_property(_dehancer_crt_opts ${_dehancer_crt_target} COMPILE_OPTIONS)
-            if(_dehancer_crt_opts)
-                list(REMOVE_ITEM _dehancer_crt_opts /MT /MTd -MT -MTd)
-                set_property(TARGET ${_dehancer_crt_target} PROPERTY COMPILE_OPTIONS "${_dehancer_crt_opts}")
-            endif()
-            set_property(TARGET ${_dehancer_crt_target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-        endif()
-    endforeach()
-    unset(_dehancer_crt_opts)
-    unset(_dehancer_crt_target)
-endif()
 
 include_directories(
         ${base64cpp_SOURCE_DIR}/include
